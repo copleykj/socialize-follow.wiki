@@ -19,8 +19,8 @@ var publicationOptionsSchema = new SimpleSchema({
     }
 });
 
-//Publish follows records with their related user records
-Meteor.publish("follows", function (options) {
+//Publish following records with their related user records
+Meteor.publish("following", function (options) {
     if(!this.userId){
         return this.ready();
     }
@@ -31,11 +31,34 @@ Meteor.publish("follows", function (options) {
 
     Meteor.publishWithRelations({
         handle: this,
-        collection: Meteor.friends,
+        collection: Meteor.follows,
         filter: {userId:this.userId, followId:{$ne:this.userId}},
         options:options,
         mappings: [{
             key: 'followId',
+            collection: Meteor.users,
+            options:{fields:{username:true, avatarId:true, status:true}}
+        }]
+    });
+});
+
+//Publish follower records with their related user records
+Meteor.publish("followers", function (options) {
+    if(!this.userId){
+        return this.ready();
+    }
+
+    options = options || {};
+
+    check(options, publicationOptionsSchema);
+
+    Meteor.publishWithRelations({
+        handle: this,
+        collection: Meteor.follows,
+        filter: {userId:{$ne:this.userId}, followId:this.userId},
+        options:options,
+        mappings: [{
+            key: 'userId',
             collection: Meteor.users,
             options:{fields:{username:true, avatarId:true, status:true}}
         }]
